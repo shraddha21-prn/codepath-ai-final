@@ -19,24 +19,20 @@ app = Flask(__name__)
 app.secret_key = os.getenv("FLASK_SECRET", "change_this_secret")
 
 # --- Firebase initialization (safe) ---
-try:
-    import firebase_admin
-    from firebase_admin import credentials, db
+# --- Firebase initialization (safe) ---
+import firebase_admin
+from firebase_admin import credentials, firestore
 
-    cred_path = os.getenv("FIREBASE_CREDENTIALS", "firebase-key.json")
-    db_url = os.getenv("FIREBASE_DB_URL", None)
-    if not db_url:
-        raise ValueError("FIREBASE_DB_URL not set in .env")
-    if not firebase_admin._apps:
-        cred = credentials.Certificate(cred_path)
-        firebase_admin.initialize_app(cred, {"databaseURL": db_url})
-        print("✅ Firebase connected successfully!")
-    else:
-        print("ℹ️ Firebase already initialized.")
-except Exception as e:
-    print(f"⚠️ Firebase initialization skipped or failed: {e}")
-    firebase_admin = None
-    db = None
+# Load credentials either from Render environment or from file
+if "FIREBASE_CREDENTIALS" in os.environ:
+    cred_json = json.loads(os.environ["FIREBASE_CREDENTIALS"])
+    cred = credentials.Certificate(cred_json)
+else:
+    cred = credentials.Certificate("backend/firebase-key.json")
+
+firebase_admin.initialize_app(cred)
+db = firestore.client()
+
 
 # --------------------------
 # --- AI backend import ---
